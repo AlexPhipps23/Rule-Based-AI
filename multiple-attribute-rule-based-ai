@@ -1,0 +1,87 @@
+import pandas as pd
+
+# Forward chaining
+
+# Load dataset
+df = pd.read_csv("training_data.csv")
+
+# Fill missing values for categorical fields with a default category
+df['Saving accounts'] = df['Saving accounts'].fillna('unknown')
+df['Checking account'] = df['Checking account'].fillna('unknown')
+
+# Rule-based risk prediction function
+def predict_risk(row):
+
+# Assigning risk score that increases for higher risk and decreases for lower risk
+    riskScore = 0
+
+    # Rule 1: High credit amount with long duration → higher risk
+    if row['Credit amount'] > 8000 and row['Duration'] > 24:
+        riskScore += 1
+
+    # Rule 2: Low savings or checking account balance → higher risk
+    if row['Saving accounts'] in ['little', 'unknown'] and row['Checking account'] in ['little', 'unknown']:
+        riskScore += 1
+
+    # Rule 3: Younger age and high credit → more risk
+    if row['Age'] < 25 and row['Credit amount'] > 3000:
+        riskScore += 1
+
+    # Rule 4: Stable housing and good savings → good risk
+    if row['Housing'] == 'own' and row['Saving accounts'] in ['moderate', 'rich', 'quite rich']:
+        riskScore -= 1
+
+    # Rule 5: Moderate loan with short duration → good risk
+    if row['Credit amount'] < 3000 and row['Duration'] <= 12:
+        riskScore -= 1
+
+    # Default fallback
+    if riskScore > 0:
+        return 'bad'
+    else:
+        return 'good'
+
+
+# Apply the rules
+df['Predicted Risk'] = df.apply(predict_risk, axis=1)
+
+# Evaluate performance
+accuracy = (df['Predicted Risk'] == df['Risk']).mean()
+print(f"Rule-based model accuracy: {accuracy:.2%}")
+
+# Evaluating confusion matrix
+tp = 0
+fp = 0
+tn = 0
+fn = 0
+
+for i in range (0,1119):
+   if df.iloc[i,11] == df.iloc[i,10]:
+      if df.iloc[i,10] == "good":
+         tp += 1
+      else:
+         tn += 1
+   else:
+      if df.iloc[i,10] == "good":
+         fp += 1
+      else:
+         fn += 1
+
+print("True Positives: " + str(tp))
+print("True Negatives: " +str(tn))
+print("False Positives: " + str(fp))
+print("False Negatives: " + str(fn))
+
+# Calculating different accuracies
+accuracy = ((tp + tn) / (tp + tn + fp + fn)) * 100
+recall = (tp / (tp + fn)) * 100
+precision = (tp / (tp + fp)) * 100
+f1Score = (2*((precision* recall)/(precision + recall)))
+
+print("Accuracy = " + str(accuracy) + "%")
+print("Recall = " + str(recall) + "%")
+print("Precision = " + str(precision) + "%")
+print("F1 Score = " + str(f1Score) + "%")
+
+# Display sample predictions
+print(df[['Age', 'Credit amount', 'Duration', 'Saving accounts', 'Checking account', 'Risk', 'Predicted Risk']])
